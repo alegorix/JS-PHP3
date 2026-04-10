@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <title>Moteur de Recherche Ajax</title>
+    <style>
+        body { font-family: 'Segoe UI', sans-serif; padding: 40px; background: #f4f7f6; }
+        .search-container { max-width: 500px; margin: auto; position: relative; }
+        
+        input#search {
+            width: 100%; padding: 15px; border: 2px solid #ddd;
+            border-radius: 8px; font-size: 1rem; outline: none;
+            box-sizing: border-box; transition: border-color 0.3s;
+        }
+        input#search:focus { border-color: #3498db; }
+
+        #results {
+            background: white; border-radius: 8px; margin-top: 5px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+            max-height: 300px; overflow-y: auto;
+        }
+
+        .result-item {
+            padding: 12px 15px; border-bottom: 1px solid #eee;
+            display: flex; justify-content: space-between; cursor: pointer;
+        }
+        .result-item:last-child { border-bottom: none; }
+        .result-item:hover { background: #f1f9ff; }
+        .price { color: #27ae60; font-weight: bold; }
+    </style>
+</head>
+<body>
+
+    <div class="search-container">
+        <h2>Recherche de produits</h2>
+        <input type="text" id="search" placeholder="Tapez le nom d'un produit (ex: iPhone)..." autocomplete="off">
+        <div id="results"></div>
+    </div>
+
+    <script>
+        const input = document.getElementById('search');
+        const resultsDiv = document.getElementById('results');
+
+        input.addEventListener('input', () => {
+            const terme = input.value;
+
+            // On ne cherche que si on a au moins 2 caractères
+            if (terme.length < 2) {
+                resultsDiv.innerHTML = '';
+                return;
+            }
+
+            // APPEL AJAX avec Fetch
+            fetch(`search.php?q=${encodeURIComponent(terme)}`)
+                .then(response => response.json())
+                .then(data => {
+                    // On vide les anciens résultats
+                    resultsDiv.innerHTML = '';
+
+                    // Si on a des résultats, on les affiche
+                    if (data.length > 0) {
+                        data.forEach(produit => {
+                            const div = document.createElement('div');
+                            div.className = 'result-item';
+                            div.innerHTML = `
+                                <span>${produit.nom}</span>
+                                <span class="price">${produit.prix} €</span>
+                            `;
+                            // Optionnel : remplir l'input au clic
+                            div.onclick = () => {
+                                input.value = produit.nom;
+                                resultsDiv.innerHTML = '';
+                            };
+                            resultsDiv.appendChild(div);
+                        });
+                    } else {
+                        resultsDiv.innerHTML = '<div class="result-item">Aucun produit trouvé</div>';
+                    }
+                })
+                .catch(err => console.error('Erreur Fetch :', err));
+        });
+
+        // Fermer les résultats si on clique ailleurs
+        document.addEventListener('click', (e) => {
+            if (!input.contains(e.target)) resultsDiv.innerHTML = '';
+        });
+    </script>
+</body>
+</html>
